@@ -1,0 +1,52 @@
+# Compiled class files
+target/
+*.class
+
+# Log files
+*.log
+
+# BlueJ files
+*.ctxt
+
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# Package Files
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Virtual machines
+.vagrant/
+
+# Environment variables (CRITICAL: DO NOT REMOVE)
+.env
+.env.local
+.env.*.local
+
+# IDE - IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# IDE - VS Code
+.vscode/
+
+# IDE - Eclipse
+.metadata
+.classpath
+.project
+.settings/
+bin/
+
+# macOS
+.DS_Store
+
+# Temporary files
+tmp/
+temp/

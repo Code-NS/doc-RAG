@@ -1,0 +1,151 @@
+spring:
+  application:
+    name: rag-platform
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 200MB
+  datasource:
+    # The JDBC URL is composed from DB_HOST / DB_PORT / DB_DATABASENAME / DB_SSLMODE.
+    # If you prefer to set the full URL yourself, set DB_URL and it will take precedence.
+    #
+    # Supabase:
+    #   Direct DB:      DB_HOST=db.<project-ref>.supabase.co  DB_PORT=5432  DB_SSLMODE=require
+    #   Pooler (PgBouncer transaction mode): DB_HOST=aws-0-<region>.pooler.supabase.com  DB_PORT=6543
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_DATABASENAME:postgres}?sslmode=${DB_SSLMODE:require}}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:20}
+      minimum-idle: 5
+      connection-timeout: 30000
+      # prepareThreshold=0 is required for PgBouncer transaction-mode (no-op on direct connections)
+      data-source-properties:
+        prepareThreshold: 0
+  jpa:
+    hibernate:
+      ddl-auto: ${HIBERNATE_DDL_AUTO:update}
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        format_sql: false
+    open-in-view: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: rag-platform
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.rag.platform.*"
+        spring.json.value.default.type: com.rag.platform.pipeline.IngestionEvent
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+
+server:
+  port: ${SERVER_PORT:8080}
+  compression:
+    enabled: true
+  http2:
+    enabled: true
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: rag-platform
+  tracing:
+    sampling:
+      probability: 1.0
+
+logging:
+  level:
+    root: INFO
+    com.rag.platform: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: WARN
+
+rag:
+  cache:
+    enabled: true
+    type: ${CACHE_TYPE:redis}      # redis | inmemory
+    ttl-seconds: 3600
+  async:
+    type: ${ASYNC_TYPE:executor}   # kafka | executor
+    executor:
+      core-pool-size: 8
+      max-pool-size: 32
+      queue-capacity: 500
+    kafka:
+      ingest-topic: rag.ingest
+  s3:
+    region: ${AWS_REGION:us-east-1}
+    access-key: ${AWS_ACCESS_KEY_ID:}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:}
+    endpoint: ${S3_ENDPOINT:}                # blank for AWS; set for S3-compatible (R2, Wasabi, LocalStack, ...)
+    path-style-access: ${S3_PATH_STYLE:false}
+    bucket: ${S3_BUCKET:rag-documents}
+  pgvector:
+    dims: 1024                                # bge-m3 dimension
+    distance: ${PGVECTOR_DISTANCE:cosine}     # cosine | l2 | inner
+    index-type: ${PGVECTOR_INDEX:hnsw}        # hnsw | ivfflat
+    hnsw-m: 16
+    hnsw-ef-construction: 64
+    ivfflat-lists: 100
+  huggingface:
+    base-url: https://router.huggingface.co/hf-inference
+    api-key: ${HF_API_KEY:}
+    embedding-model: BAAI/bge-m3
+    timeout-ms: 60000
+    max-retries: 3
+  groq:
+    base-url: https://api.groq.com/openai/v1
+    api-key: ${GROQ_API_KEY:}
+    model: llama-3.1-8b-instant
+    timeout-ms: 60000
+    temperature: 0.2
+    max-tokens: 1024
+  ocr:
+    datapath: ${TESS_DATA_PATH:/usr/local/share/tessdata}
+    language: ${TESS_LANG:eng}
+    min-text-length-for-skip-ocr: 200
+    dpi: 300
+  chunking:
+    target-tokens: 380
+    max-tokens: 512
+    overlap-tokens: 64
+    min-tokens: 64
+    sentence-split: true
+  retrieval:
+    vector-top-k: 30
+    keyword-top-k: 30
+    final-top-k: 8
+    vector-weight: 0.65
+    keyword-weight: 0.35
+  rerank:
+    enabled: true
+    type: ${RERANK_TYPE:llm}      # llm | heuristic
+    top-k: 8
+  query:
+    multi-query-count: 3
+    expansion-enabled: true
+    rewrite-enabled: true

@@ -1,0 +1,53 @@
+version: "3.9"
+
+# Local-only infrastructure for the RAG platform.
+#
+# In production this app expects:
+#   - Postgres + pgvector  -> Supabase
+#   - Object storage       -> AWS S3 (or any S3-compatible)
+#
+# This docker-compose only stands up the *local* dependencies (Redis, Kafka) plus an optional
+# pgvector Postgres for offline development. If you point DB_URL at Supabase you do NOT need
+# the postgres service below.
+#
+# Spin up:    docker compose up -d
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: rag-postgres
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    command: ["postgres", "-c", "shared_preload_libraries=vector"]
+
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    ports:
+      - "6379:6379"
+
+  zookeeper:
+    image: zookeeper:3.9
+    container_name: rag-zookeeper
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: rag-kafka
+    depends_on: [zookeeper]
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+
+volumes:
+  pg-data:
