@@ -23,7 +23,22 @@ public class StructuredRetriever {
 
     public List<SearchHit> search(String query, UUID documentId, Integer page, int topK) {
         if (query == null || query.isBlank()) return List.of();
+        
+        // 1. Try Full-Text Search (FTS) first
         List<Object[]> rows = repo.structuredSearch(query.trim(), documentId, page, topK);
+        
+        // 2. Fallback to Fuzzy Trigram search if FTS yielded nothing
+        if (rows.isEmpty()) {
+            log.info("FTS yielded 0 hits for '{}', trying fuzzy fallback", query);
+            rows = repo.fuzzySearch(query.trim(), documentId, page, topK);
+        }
+
+        List<SearchHit> hits = mapRows(rows);
+        normalize(hits);
+        return hits;
+    }
+
+    private List<SearchHit> mapRows(List<Object[]> rows) {
         List<SearchHit> hits = new ArrayList<>(rows.size());
         for (Object[] r : rows) {
             UUID id = (UUID) r[0];
@@ -45,7 +60,6 @@ public class StructuredRetriever {
                     .source("STRUCTURED")
                     .build());
         }
-        normalize(hits);
         return hits;
     }
 

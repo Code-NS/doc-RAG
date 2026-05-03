@@ -39,7 +39,7 @@ public class SchemaInitializer {
                 ALTER TABLE chunks
                 ADD COLUMN IF NOT EXISTS chunk_text_tsv tsvector
                 GENERATED ALWAYS AS (
-                    to_tsvector('simple',
+                    to_tsvector('english',
                         coalesce(heading,'') || ' ' ||
                         coalesce(section,'') || ' ' ||
                         chunk_text)
@@ -71,6 +71,10 @@ public class SchemaInitializer {
                     "ON chunks USING hnsw (embedding " + opClass + ") " +
                     "WITH (m = " + pg.getHnswM() + ", ef_construction = " + pg.getHnswEfConstruction() + ")");
         }
+
+        // 5. Fix stale enum check constraints (Lifecycle addition)
+        // Hibernate generates 'documents_status_check' which might not include DRAFT/REVIEW/APPROVED
+        runSafe("ALTER TABLE documents DROP CONSTRAINT IF EXISTS documents_status_check");
     }
 
     private void runSafe(String sql) {

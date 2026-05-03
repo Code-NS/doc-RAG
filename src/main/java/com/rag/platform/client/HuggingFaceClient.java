@@ -51,7 +51,7 @@ public class HuggingFaceClient {
     public List<List<Float>> embed(List<String> inputs) {
         if (inputs == null || inputs.isEmpty()) return List.of();
         AppProperties.HuggingFace hf = props.getHuggingface();
-        String url = "/models/" + hf.getEmbeddingModel() + "/pipeline/feature-extraction";
+        String url = "/models/" + hf.getEmbeddingModel();
 
         Map<String, Object> body = Map.of(
                 "inputs", inputs,

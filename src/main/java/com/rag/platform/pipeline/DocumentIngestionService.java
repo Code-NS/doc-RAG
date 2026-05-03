@@ -145,7 +145,12 @@ public class DocumentIngestionService {
         long t0 = System.currentTimeMillis();
         updateStatus(doc, DocumentStatus.CHUNKING);
         List<StructuredDataEntity> rows = pageIndex.toRows(doc.getId(), result);
-        if (!rows.isEmpty()) structured.saveAll(rows);
+        if (!rows.isEmpty()) {
+            structured.saveAll(rows);
+            log.info("Saved {} structured rows for V2 docId={}", rows.size(), doc.getId());
+        } else {
+            log.warn("No structured rows produced for V2 docId={}", doc.getId());
+        }
         long chunkMs = System.currentTimeMillis() - t0;
 
         upsertMetadata(doc.getId(), m -> {

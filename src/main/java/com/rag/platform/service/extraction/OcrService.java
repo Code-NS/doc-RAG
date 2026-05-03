@@ -36,6 +36,7 @@ public class OcrService {
         }
         Tesseract t = tesseractProvider.getObject();
         try {
+            t.setVariable("user_defined_dpi", String.valueOf(props.getOcr().getDpi()));
             String text = t.doOCR(prepped);
             return text == null ? "" : text;
         } catch (Throwable e) {

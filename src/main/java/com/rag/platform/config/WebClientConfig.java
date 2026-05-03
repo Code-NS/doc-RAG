@@ -26,9 +26,18 @@ public class WebClientConfig {
     private final AppProperties props;
 
     private WebClient build(String baseUrl, String apiKey, long timeoutMs) {
-        HttpClient httpClient = HttpClient.create()
+        reactor.netty.resources.ConnectionProvider provider = reactor.netty.resources.ConnectionProvider.builder("custom")
+                .maxConnections(20)
+                .maxIdleTime(Duration.ofSeconds(20))
+                .maxLifeTime(Duration.ofMinutes(5))
+                .pendingAcquireTimeout(Duration.ofSeconds(10))
+                .evictInBackground(Duration.ofSeconds(30))
+                .build();
+
+        HttpClient httpClient = HttpClient.create(provider)
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) Math.min(timeoutMs, 30_000))
                 .responseTimeout(Duration.ofMillis(timeoutMs))
+                .keepAlive(true)
                 .doOnConnected(conn -> conn
                         .addHandlerLast(new ReadTimeoutHandler(timeoutMs, TimeUnit.MILLISECONDS))
                         .addHandlerLast(new WriteTimeoutHandler(timeoutMs, TimeUnit.MILLISECONDS)));
